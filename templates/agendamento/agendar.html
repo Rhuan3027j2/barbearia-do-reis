@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Agendar Horário | {{ BARBEARIA.NOME }}{% endblock %}
+
+{% block content %}
+<section class="section-space">
+  <div class="container">
+    <div class="text-center mx-auto mb-4" style="max-width: 680px;">
+      <span class="section-kicker">AGENDAMENTO ONLINE</span>
+      <h1 class="section-heading">Reserve seu horário em 4 passos</h1>
+      <p class="text-muted-custom">
+        Horários verificados em tempo real na agenda da barbearia — zero conflito.
+      </p>
+    </div>
+
+    <div class="steps-bar mx-auto mb-5" style="max-width: 780px;">
+      <div class="step-pill active" data-step-indicator="1"><span>1</span> Serviço</div>
+      <div class="step-pill" data-step-indicator="2"><span>2</span> Profissional</div>
+      <div class="step-pill" data-step-indicator="3"><span>3</span> Data e Hora</div>
+      <div class="step-pill" data-step-indicator="4"><span>4</span> Confirmar</div>
+    </div>
+
+    <form method="post" id="bookingForm" data-api-url="{% url 'agendamento:api_horarios' %}">
+      {% csrf_token %}
+      <input type="hidden" name="servico_id" id="inputServicoId" value="{{ servico_pre_selecionado }}" />
+      <input type="hidden" name="barbeiro_id" id="inputBarbeiroId" value="qualquer" />
+      <input type="hidden" name="hora" id="inputHora" value="" />
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <!-- PASSO 1: SERVIÇO COM BUSCA + ABAS POR CATEGORIA -->
+          <div class="reis-card mb-4">
+            <h2 class="h5 text-white fw-bold mb-3">
+              <span class="step-num">1</span> Escolha o serviço
+            </h2>
+
+            <div class="mb-3">
+              <input type="text" id="bookingServiceSearch" class="form-control dark-input mb-2" placeholder="Pesquisar serviço (ex.: Reis, Eduardo, Barba Premium, Sobrancelha)..." />
+              <div class="category-pills" id="bookingCategoryPills">
+                <button type="button" class="cat-pill active" data-bcat="all">Todos</button>
+                {% for grupo in categorias_agrupadas %}
+                <button type="button" class="cat-pill" data-bcat="{{ grupo.slug }}">{{ grupo.nome }}</button>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="row g-2 booking-services-scroll" id="bookingServicesList">
+              {% for s in servicos %}
+              <div class="col-sm-6 booking-service-col" data-bcat-item="{{ s.categoria }}" data-bsearch="{{ s.nome|lower }} {{ s.descricao|lower }}">
+                <button
+                  type="button"
+                  class="select-option-card w-100 text-start {% if servico_pre_selecionado == s.id|stringformat:'s' %}selected{% endif %}"
+                  data-select-servico="{{ s.id }}"
+                  data-servico-nome="{{ s.nome }}"
+                  data-servico-preco="{{ s.preco_formatado }}"
+                  data-servico-duracao="{{ s.duracao_formatada }}"
+                  data-barbeiro-exclusivo="{% if s.barbeiro_exclusivo_id %}{{ s.barbeiro_exclusivo_id }}{% endif %}"
+                  data-barbeiro-exclusivo-nome="{% if s.barbeiro_exclusivo %}{{ s.barbeiro_exclusivo.nome }}{% endif %}"
+                >
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <strong class="text-white small">{{ s.nome }}</strong>
+                    <span class="text-crimson fw-bold small flex-shrink-0">{{ s.preco_formatado }}</span>
+                  </div>
+                  <span class="text-muted-custom d-block" style="font-size: 0.78rem;">
+                    <i class="bi bi-clock me-1"></i>{{ s.duracao_formatada }} • {{ s.get_categoria_display }}
+                  </span>
+                </button>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- PASSO 2: PROFISSIONAL -->
+          <div class="reis-card mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h5 text-white fw-bold mb-0">
+                <span class="step-num">2</span> Escolha o profissional
+              </h2>
+              <span id="barbeiroLockHint" class="small text-warning d-none">
+                <i class="bi bi-lock-fill me-1"></i>Profissional vinculado automaticamente ao serviço escolhido.
+              </span>
+            </div>
+
+            <div class="row g-2" id="barbeirosGrid">
+              <div class="col-sm-6">
+                <button
+                  type="button"
+                  class="select-option-card w-100 text-start selected"
+                  data-select-barbeiro="qualquer"
+                  data-barbeiro-nome="Qualquer profissional disponível"
+                >
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="barber-avatar-sm"><i class="bi bi-stars"></i></div>
+                    <div>
+                      <strong class="text-white d-block">Sem preferência</strong>
+                      <span class="small text-muted-custom">Mais horários livres</span>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {% for b in barbeiros %}
+              <div class="col-sm-6">
+                <button
+                  type="button"
+                  class="select-option-card w-100 text-start"
+                  data-select-barbeiro="{{ b.id }}"
+                  data-barbeiro-nome="{{ b.nome }}"
+                >
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="barber-avatar-sm">{{ b.iniciais }}</div>
+                    <div>
+                      <strong class="text-white d-block">{{ b.nome }}</strong>
+                      <span class="small text-muted-custom">{{ b.especialidade }}</span>
+                    </div>
+                  </div>
+                </button>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- PASSO 3: DATA E HORÁRIO -->
+          <div class="reis-card mb-4">
+            <h2 class="h5 text-white fw-bold mb-3">
+              <span class="step-num">3</span> Selecione a data e o horário livre
+            </h2>
+            <div class="row g-3 align-items-end mb-4">
+              <div class="col-sm-6">
+                <label for="inputData" class="form-label text-white small">Data do atendimento</label>
+                <input
+                  type="date"
+                  name="data"
+                  id="inputData"
+                  class="form-control dark-input"
+                  value="{{ data_padrao }}"
+                  min="{{ data_padrao }}"
+                  required
+                />
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-custom">
+                  <i class="bi bi-info-circle text-crimson me-1"></i>
+                  Horários ocupados ou bloqueados somem automaticamente.
+                </div>
+              </div>
+            </div>
+
+            <div id="slotsContainer" class="slots-grid">
+              <p class="text-muted-custom small mb-0">Selecione um serviço acima para carregar os horários livres.</p>
+            </div>
+          </div>
+
+          <!-- PASSO 4: DADOS DO CLIENTE -->
+          <div class="reis-card">
+            <h2 class="h5 text-white fw-bold mb-3">
+              <span class="step-num">4</span> Seus dados para confirmação
+            </h2>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="cliente_nome" class="form-label text-white small">Nome completo *</label>
+                <input type="text" id="cliente_nome" name="cliente_nome" class="form-control dark-input" placeholder="Ex.: João Silva" required />
+              </div>
+              <div class="col-md-6">
+                <label for="cliente_whatsapp" class="form-label text-white small">WhatsApp com DDD *</label>
+                <input type="tel" id="cliente_whatsapp" name="cliente_whatsapp" class="form-control dark-input" placeholder="(19) 99999-9999" required />
+              </div>
+              <div class="col-12">
+                <label for="observacoes" class="form-label text-white small">Observações (opcional)</label>
+                <textarea id="observacoes" name="observacoes" rows="2" class="form-control dark-input" placeholder="Alguma preferência para o corte ou barba?"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESUMO LATERAL -->
+        <div class="col-lg-4">
+          <div class="reis-card summary-sticky">
+            <span class="section-kicker">RESUMO DO AGENDAMENTO</span>
+            <h3 class="h5 text-white fw-bold mb-4">{{ BARBEARIA.NOME }}</h3>
+
+            <dl class="summary-list">
+              <div><dt>Serviço</dt><dd id="resumoServico">Não selecionado</dd></div>
+              <div><dt>Profissional</dt><dd id="resumoBarbeiro">Qualquer profissional disponível</dd></div>
+              <div><dt>Data</dt><dd id="resumoData">{{ data_padrao }}</dd></div>
+              <div><dt>Horário</dt><dd id="resumoHora">Não selecionado</dd></div>
+              <div><dt>Duração</dt><dd id="resumoDuracao">—</dd></div>
+              <div class="summary-total"><dt>Valor</dt><dd id="resumoPreco">R$ 0,00</dd></div>
+            </dl>
+
+            <button type="submit" id="btnConfirmar" class="btn btn-crimson btn-lg w-100 mt-3" disabled>
+              <i class="bi bi-check2-circle me-2"></i>Confirmar Agendamento
+            </button>
+            <p class="small text-muted-custom text-center mt-2 mb-0" id="resumoHint">
+              Escolha serviço e horário para liberar a confirmação.
+            </p>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/booking.js' %}"></script>
+{% endblock %}

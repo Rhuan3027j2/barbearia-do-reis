@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<!-- HERO -->
+<section id="inicio" class="hero-reis">
+  <div class="hero-crimson-glow" aria-hidden="true"></div>
+  <div class="container position-relative">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <span class="eyebrow-pill mb-3">
+          <i class="bi bi-geo-alt-fill text-crimson"></i> Rua Júlio Mesquita, 703 • Centro, Araras - SP
+        </span>
+        <h1 class="hero-heading mb-3">
+          DO MELHOR CORTE... <span class="text-crimson">AO MELHOR ESPAÇO.</span>
+        </h1>
+        <p class="hero-lead mb-4">
+          Evoluímos por você! Agende online com <strong>Reis, Eduardo, Vitor ou Luiz</strong> de
+          forma rápida e direta — do corte clássico à consultoria visagista, barba com ozônio e
+          micropigmentação.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{% url 'agendamento:agendar' %}" class="btn btn-crimson btn-lg px-4">
+            <i class="bi bi-calendar2-check me-2"></i>Agendar Agora
+          </a>
+          <a href="#servicos" class="btn btn-outline-reis btn-lg px-4">
+            Ver Todos os Serviços
+          </a>
+        </div>
+
+        <div class="hero-meta-row">
+          <div><i class="bi bi-lightning-charge-fill text-crimson"></i> Agendamento em 30 segundos</div>
+          <div><i class="bi bi-whatsapp text-success"></i> Confirmação no WhatsApp</div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="hero-preview-card">
+          <img src="{% static 'img/hero-barber.png' %}" alt="Prévia do sistema de agendamento da Barbearia do Reis" class="img-fluid rounded-4" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIS AGENDADOS (fiel aos 6 destaques do Trinks) -->
+<section id="mais-agendados" class="section-space section-surface">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <span class="section-kicker">PREFERIDOS DOS CLIENTES</span>
+        <h2 class="section-heading mb-0">Mais Agendados</h2>
+      </div>
+      <a href="{% url 'agendamento:agendar' %}" class="btn btn-outline-reis btn-sm">
+        Abrir agenda completa <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-3">
+      {% for s in mais_agendados %}
+      <div class="col-sm-6 col-lg-4">
+        <article class="reis-card card-featured h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="cat-badge">{{ s.get_categoria_display }}</span>
+            <span class="duration-pill"><i class="bi bi-clock me-1"></i>{{ s.duracao_formatada }}</span>
+          </div>
+          <h3 class="h5 text-white fw-bold mb-1">{{ s.nome }}</h3>
+          <p class="small text-muted-custom mb-3">{{ s.descricao }}</p>
+          <div class="mt-auto pt-3 border-top border-dark-subtle d-flex justify-content-between align-items-center">
+            <span class="price-tag">{{ s.preco_formatado }}</span>
+            <a href="{% url 'agendamento:agendar' %}?servico={{ s.id }}" class="btn btn-crimson btn-sm">
+              Agendar
+            </a>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- TODOS OS SERVIÇOS (7 CATEGORIAS + BUSCA EM TEMPO REAL) -->
+<section id="servicos" class="section-space">
+  <div class="container">
+    <div class="text-center mx-auto mb-4" style="max-width: 720px;">
+      <span class="section-kicker">CATÁLOGO COMPLETO</span>
+      <h2 class="section-heading">Todos os Serviços</h2>
+      <p class="text-muted-custom">
+        Filtre por categoria ou pesquise pelo nome do serviço ou do barbeiro.
+      </p>
+    </div>
+
+    <!-- Busca + Filtros de categoria -->
+    <div class="reis-card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-4">
+          <div class="input-group">
+            <span class="input-group-text bg-black border-secondary text-muted-custom"><i class="bi bi-search"></i></span>
+            <input type="text" id="homeServiceSearch" class="form-control dark-input" placeholder="Pesquisar serviço ou profissional..." />
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="category-pills" id="homeCategoryPills">
+            <button type="button" class="cat-pill active" data-cat-filter="all">Todos ({{ servicos|length }})</button>
+            {% for grupo in categorias_agrupadas %}
+            <button type="button" class="cat-pill" data-cat-filter="{{ grupo.slug }}">{{ grupo.nome }} ({{ grupo.itens|length }})</button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de categorias e itens -->
+    <div id="homeServicesCatalog" class="d-flex flex-column gap-4">
+      {% for grupo in categorias_agrupadas %}
+      <div class="catalog-group" data-group-slug="{{ grupo.slug }}">
+        <h3 class="h5 text-white fw-bold mb-3 d-flex align-items-center gap-2">
+          <span class="cat-dot"></span> {{ grupo.nome }}
+        </h3>
+        <div class="row g-3">
+          {% for s in grupo.itens %}
+          <div class="col-md-6 catalog-item" data-search-text="{{ s.nome|lower }} {{ s.descricao|lower }} {{ grupo.nome|lower }}">
+            <div class="service-row-card h-100 d-flex justify-content-between align-items-center gap-3">
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <strong class="text-white">{{ s.nome }}</strong>
+                  <span class="duration-pill"><i class="bi bi-clock me-1"></i>{{ s.duracao_formatada }}</span>
+                </div>
+                {% if s.descricao %}
+                <p class="small text-muted-custom mb-0">{{ s.descricao }}</p>
+                {% endif %}
+              </div>
+              <div class="text-end flex-shrink-0">
+                <div class="fw-bold text-white mb-1 {% if s.preco_a_partir %}small{% endif %}">{{ s.preco_formatado }}</div>
+                <a href="{% url 'agendamento:agendar' %}?servico={{ s.id }}" class="btn btn-crimson btn-sm">Agendar</a>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE REAL -->
+<section id="equipe" class="section-space section-surface">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+      <span class="section-kicker">NOSSA EQUIPE</span>
+      <h2 class="section-heading">Profissionais da Barbearia do Reis</h2>
+      <p class="text-muted-custom">
+        Escolha seu barbeiro de confiança diretamente no agendamento online.
+      </p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+      {% for barbeiro in barbeiros %}
+      <div class="col-sm-6 col-lg-3">
+        <div class="reis-card text-center h-100">
+          <div class="barber-avatar mx-auto mb-3">{{ barbeiro.iniciais }}</div>
+          <h3 class="h5 text-white fw-bold mb-1">{{ barbeiro.nome }}</h3>
+          <p class="text-crimson small fw-semibold mb-2">{{ barbeiro.especialidade }}</p>
+          <p class="text-muted-custom small mb-0">{{ barbeiro.bio_curta }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- LOCALIZAÇÃO E HORÁRIOS -->
+<section id="localizacao" class="section-space">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5">
+        <div class="reis-card h-100 d-flex flex-column">
+          <span class="section-kicker">ONDE ESTAMOS</span>
+          <h2 class="section-heading h3 mb-3">Venha conhecer nosso espaço</h2>
+          <p class="text-muted-custom mb-4">{{ BARBEARIA.ENDERECO }}</p>
+
+          <h3 class="h6 text-uppercase text-white mb-3">Horários de Funcionamento</h3>
+          <ul class="list-unstyled schedule-list mb-4">
+            {% for h in horarios %}
+            <li>
+              <span>{{ h.get_dia_semana_display }}</span>
+              {% if h.aberto %}
+                <span class="text-white">{{ h.hora_abertura|time:"H:i" }} – {{ h.hora_fechamento|time:"H:i" }}</span>
+              {% else %}
+                <span class="text-crimson">Fechado</span>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+
+          <div class="mt-auto d-grid gap-2">
+            <a href="{% url 'agendamento:agendar' %}" class="btn btn-crimson">
+              <i class="bi bi-calendar-check me-2"></i>Garantir meu Horário
+            </a>
+            <a href="https://wa.me/{{ BARBEARIA.WHATSAPP_NUMERO }}" target="_blank" rel="noopener" class="btn btn-outline-reis">
+              <i class="bi bi-whatsapp me-2"></i>Chamar no WhatsApp: {{ BARBEARIA.TELEFONE_EXIBICAO }}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="map-wrapper h-100">
+          <iframe
+            title="Mapa da Barbearia do Reis em Araras SP"
+            src="https://www.google.com/maps?q=Rua+Julio+Mesquita,+703,+Centro,+Araras,+SP,+13600-060&output=embed"
+            width="100%"
+            height="100%"
+            style="border:0; min-height: 380px;"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/catalog.js' %}"></script>
+{% endblock %}

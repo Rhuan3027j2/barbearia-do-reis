@@ -1,0 +1,65 @@
+{% extends "agendamento/painel/base_painel.html" %}
+
+{% block painel_content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="reis-card">
+      <h2 class="h5 text-white fw-bold mb-3">
+        {% if editando %}Editar Serviço{% else %}Novo Serviço{% endif %}
+      </h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if editando %}<input type="hidden" name="servico_id" value="{{ editando.id }}" />{% endif %}
+        <div class="mb-3"><label class="form-label small text-white">Nome</label>{{ form.nome }}</div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><label class="form-label small text-white">Categoria</label>{{ form.categoria }}</div>
+          <div class="col-6"><label class="form-label small text-white">Profissional exclusivo</label>{{ form.barbeiro_exclusivo }}</div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-4"><label class="form-label small text-white">Duração (min)</label>{{ form.duracao_minutos }}</div>
+          <div class="col-4"><label class="form-label small text-white">Preço (R$)</label>{{ form.preco }}</div>
+          <div class="col-4"><label class="form-label small text-white">Ordem</label>{{ form.ordem }}</div>
+        </div>
+        <div class="mb-3"><label class="form-label small text-white">Descrição</label>{{ form.descricao }}</div>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <div class="form-check">{{ form.preco_a_partir }} <label class="form-check-label small text-white">A partir de</label></div>
+          <div class="form-check">{{ form.mais_agendado }} <label class="form-check-label small text-white">Mais agendado</label></div>
+          <div class="form-check">{{ form.ativo }} <label class="form-check-label small text-white">Ativo</label></div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-crimson flex-grow-1">Salvar Serviço</button>
+          {% if editando %}<a href="{% url 'agendamento:painel_servicos' %}" class="btn btn-outline-reis">Cancelar</a>{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="reis-card">
+      <h2 class="h5 text-white fw-bold mb-3">Catálogo Cadastrado ({{ servicos|length }})</h2>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle reis-table mb-0">
+          <thead>
+            <tr><th>Serviço</th><th>Duração</th><th>Valor</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for s in servicos %}
+            <tr>
+              <td>
+                <strong class="text-white">{{ s.nome }}</strong>
+                <span class="d-block small text-muted-custom">
+                  {{ s.get_categoria_display }}{% if s.barbeiro_exclusivo %} • Exclusivo: {{ s.barbeiro_exclusivo.nome }}{% endif %}
+                </span>
+              </td>
+              <td>{{ s.duracao_formatada }}</td>
+              <td class="fw-bold text-crimson">{{ s.preco_formatado }}</td>
+              <td class="text-end"><a href="?editar={{ s.id }}" class="btn btn-outline-reis btn-sm">Editar</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

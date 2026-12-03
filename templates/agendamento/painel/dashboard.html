@@ -1,0 +1,165 @@
+{% extends "agendamento/painel/base_painel.html" %}
+{% load static %}
+
+{% block painel_content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="reis-card h-100">
+      <span class="kpi-label">AGENDA EM {{ data_filtro|date:"d/m" }}</span>
+      <div class="kpi-value text-white">{{ total_hoje }} <small class="fs-6 text-muted-custom">clientes</small></div>
+      <span class="small text-warning">{{ pendentes_hoje }} pendente(s) de confirmação</span>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="reis-card h-100">
+      <span class="kpi-label">FATURAMENTO DO DIA</span>
+      <div class="kpi-value text-success">R$ {{ faturamento_dia|floatformat:2 }}</div>
+      <span class="small text-muted-custom">Previsto / realizado na data</span>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="reis-card h-100">
+      <span class="kpi-label">FATURAMENTO DO MÊS</span>
+      <div class="kpi-value text-white">R$ {{ faturamento_mes|floatformat:2 }}</div>
+      <span class="small text-muted-custom">Atendimentos ativos no mês</span>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="reis-card h-100">
+      <span class="kpi-label">SERVIÇO MAIS PEDIDO</span>
+      <div class="h5 text-crimson fw-bold mt-2 mb-1">{{ servico_top }}</div>
+      <span class="small text-muted-custom">Campeão do mês atual</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="reis-card h-100">
+      <h2 class="h6 text-uppercase text-white mb-3">Faturamento — Últimos 7 dias (R$)</h2>
+      <div style="height: 240px;"><canvas id="revenueChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="reis-card h-100">
+      <h2 class="h6 text-uppercase text-white mb-3">Top Serviços do Mês</h2>
+      <div style="height: 240px;"><canvas id="servicesChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="reis-card mb-4">
+  <form method="get" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-white">Data</label>
+      <input type="date" name="data" value="{{ data_filtro_str }}" class="form-control dark-input" />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-white">Profissional</label>
+      <select name="barbeiro" class="form-select dark-input">
+        <option value="">Todos os profissionais</option>
+        {% for b in barbeiros %}
+        <option value="{{ b.id }}" {% if barbeiro_filtro == b.id|stringformat:"s" %}selected{% endif %}>{{ b.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-white">Status</label>
+      <select name="status" class="form-select dark-input">
+        <option value="">Todos</option>
+        <option value="pendente" {% if status_filtro == "pendente" %}selected{% endif %}>Pendente</option>
+        <option value="confirmado" {% if status_filtro == "confirmado" %}selected{% endif %}>Confirmado</option>
+        <option value="concluido" {% if status_filtro == "concluido" %}selected{% endif %}>Concluído</option>
+        <option value="cancelado" {% if status_filtro == "cancelado" %}selected{% endif %}>Cancelado</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-grid">
+      <button type="submit" class="btn btn-crimson"><i class="bi bi-funnel me-1"></i>Filtrar Agenda</button>
+    </div>
+  </form>
+</div>
+
+<div class="reis-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 text-white fw-bold mb-0">Agenda de {{ data_filtro|date:"d/m/Y" }}</h2>
+    <a href="{% url 'agendamento:agendar' %}" class="btn btn-outline-reis btn-sm">+ Novo Agendamento</a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle reis-table mb-0">
+      <thead>
+        <tr>
+          <th>Horário</th>
+          <th>Cliente / WhatsApp</th>
+          <th>Serviço</th>
+          <th>Profissional</th>
+          <th>Valor</th>
+          <th>Status</th>
+          <th class="text-end">Ações rápidas</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ag in agenda %}
+        <tr>
+          <td class="font-monospace fw-bold text-white">{{ ag.hora_inicio|time:"H:i" }}</td>
+          <td>
+            <div class="fw-semibold text-white">{{ ag.cliente_nome }}</div>
+            <a href="https://wa.me/{{ ag.whatsapp_internacional }}?text=Olá%20{{ ag.cliente_nome|urlencode }}!%20Passando%20para%20confirmar%20seu%20horário%20na%20Barbearia%20do%20Reis%20dia%20{{ ag.data|date:'d/m' }}%20às%20{{ ag.hora_inicio|time:'H:i' }}."
+               target="_blank" rel="noopener" class="small text-success text-decoration-none">
+              <i class="bi bi-whatsapp me-1"></i>{{ ag.cliente_whatsapp }}
+            </a>
+          </td>
+          <td>
+            {{ ag.servico.nome }}
+            <span class="d-block small text-muted-custom">{{ ag.servico.duracao_formatada }}</span>
+          </td>
+          <td>{{ ag.barbeiro.nome }}</td>
+          <td class="fw-semibold">R$ {{ ag.valor_cobrado|floatformat:2 }}</td>
+          <td><span class="status-badge status-{{ ag.status }}">{{ ag.get_status_display }}</span></td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1">
+              {% if ag.status == "pendente" %}
+              <form method="post" action="{% url 'agendamento:painel_alterar_status' ag.id 'confirmado' %}">
+                {% csrf_token %}
+                <input type="hidden" name="data_retorno" value="{{ data_filtro_str }}" />
+                <button class="btn btn-sm btn-outline-info" title="Confirmar"><i class="bi bi-check-lg"></i></button>
+              </form>
+              {% endif %}
+              {% if ag.status != "concluido" and ag.status != "cancelado" %}
+              <form method="post" action="{% url 'agendamento:painel_alterar_status' ag.id 'concluido' %}">
+                {% csrf_token %}
+                <input type="hidden" name="data_retorno" value="{{ data_filtro_str }}" />
+                <button class="btn btn-sm btn-outline-success" title="Concluir"><i class="bi bi-check2-all"></i></button>
+              </form>
+              <form method="post" action="{% url 'agendamento:painel_alterar_status' ag.id 'cancelado' %}">
+                {% csrf_token %}
+                <input type="hidden" name="data_retorno" value="{{ data_filtro_str }}" />
+                <button class="btn btn-sm btn-outline-danger" title="Cancelar"><i class="bi bi-x-lg"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted-custom py-4">Nenhum agendamento encontrado para os filtros selecionados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script id="dashboardChartData" type="application/json">
+{
+  "labels": {{ chart_labels_json|safe }},
+  "faturamento": {{ chart_faturamento_json|safe }},
+  "qtd": {{ chart_qtd_json|safe }},
+  "servicosLabels": {{ servicos_labels_json|safe }},
+  "servicosQtd": {{ servicos_qtd_json|safe }}
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

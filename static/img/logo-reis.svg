@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="57" fill="#0B0B0E" stroke="#F8FAFC" stroke-width="2.5"/>
+  <circle cx="60" cy="60" r="50" stroke="#DC2626" stroke-width="2"/>
+  <circle cx="60" cy="60" r="44" stroke="#F8FAFC" stroke-width="1" stroke-opacity="0.25"/>
+  <path d="M35 55L40 31L52 43L60 26L68 43L80 31L85 55H35Z" fill="#DC2626"/>
+  <circle cx="40" cy="28" r="2.6" fill="#DC2626"/>
+  <circle cx="60" cy="22" r="3" fill="#DC2626"/>
+  <circle cx="80" cy="28" r="2.6" fill="#DC2626"/>
+  <rect x="24" y="61" width="72" height="14" rx="3" fill="#F8FAFC"/>
+  <text x="60" y="71.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.6" font-weight="800" fill="#0B0B0E" letter-spacing="1.2">DO REIS</text>
+  <path d="M44 86H76" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="60" cy="92" r="2.2" fill="#F8FAFC" fill-opacity="0.8"/>
+</svg>

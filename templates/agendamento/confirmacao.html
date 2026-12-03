@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Agendamento {{ agendamento.codigo }} | {{ BARBEARIA.NOME }}{% endblock %}
+
+{% block content %}
+<section class="section-space">
+  <div class="container">
+    <div class="mx-auto" style="max-width: 680px;">
+      <div class="reis-card text-center p-4 p-md-5">
+        {% if agendamento.status == "cancelado" %}
+          <div class="confirm-icon bg-danger bg-opacity-25 text-danger mx-auto mb-3"><i class="bi bi-x-lg"></i></div>
+          <h1 class="h3 text-white fw-bold mb-2">Agendamento Cancelado</h1>
+          <p class="text-muted-custom mb-4">Este horário foi liberado novamente na agenda.</p>
+        {% else %}
+          <div class="confirm-icon bg-success bg-opacity-25 text-success mx-auto mb-3"><i class="bi bi-check-lg"></i></div>
+          <h1 class="h3 text-white fw-bold mb-2">Horário Reservado!</h1>
+          <p class="text-muted-custom mb-4">
+            Guarde o seu código abaixo. Você pode enviar os dados no WhatsApp da barbearia ou salvar no Google Agenda.
+          </p>
+        {% endif %}
+
+        <div class="code-box mx-auto mb-4">
+          <span class="small text-muted-custom d-block">CÓDIGO DO AGENDAMENTO</span>
+          <strong class="fs-3 font-monospace text-white">{{ agendamento.codigo }}</strong>
+          <div class="mt-2">
+            <span class="status-badge status-{{ agendamento.status }}">{{ agendamento.get_status_display }}</span>
+          </div>
+        </div>
+
+        <dl class="summary-list text-start mb-4">
+          <div><dt>Cliente</dt><dd>{{ agendamento.cliente_nome }}</dd></div>
+          <div><dt>WhatsApp</dt><dd>{{ agendamento.cliente_whatsapp }}</dd></div>
+          <div><dt>Serviço</dt><dd>{{ agendamento.servico.nome }} ({{ agendamento.servico.duracao_formatada }})</dd></div>
+          <div><dt>Profissional</dt><dd>{{ agendamento.barbeiro.nome }}</dd></div>
+          <div><dt>Data e Horário</dt><dd>{{ agendamento.data|date:"d/m/Y" }} às {{ agendamento.hora_inicio|time:"H:i" }}</dd></div>
+          <div class="summary-total"><dt>Valor</dt><dd>{{ agendamento.servico.preco_formatado }}</dd></div>
+        </dl>
+
+        {% if agendamento.status != "cancelado" %}
+        <div class="d-grid gap-2 mb-3">
+          <a href="{{ wa_barbearia }}" target="_blank" rel="noopener" class="btn btn-success btn-lg">
+            <i class="bi bi-whatsapp me-2"></i>Enviar confirmação no WhatsApp da Barbearia
+          </a>
+          <a href="{{ google_calendar_url }}" target="_blank" rel="noopener" class="btn btn-outline-reis">
+            <i class="bi bi-calendar-plus me-2"></i>Adicionar ao Google Agenda
+          </a>
+        </div>
+
+        <form method="post" action="{% url 'agendamento:cancelar_cliente' agendamento.codigo %}" onsubmit="return confirm('Deseja realmente cancelar este agendamento?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-link text-danger text-decoration-none small">
+            Precisa desmarcar? Cancelar este horário
+          </button>
+        </form>
+        {% else %}
+        <a href="{% url 'agendamento:agendar' %}" class="btn btn-crimson">Fazer novo agendamento</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

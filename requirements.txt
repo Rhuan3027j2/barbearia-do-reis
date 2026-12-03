@@ -1,0 +1,7 @@
+Django>=5.1,<5.3
+python-dotenv>=1.0.1
+dj-database-url>=2.2.0
+whitenoise>=6.7.0
+gunicorn>=22.0.0
+# Para produção com PostgreSQL (Render / Supabase), descomente abaixo:
+psycopg[binary]>=3.2.0
